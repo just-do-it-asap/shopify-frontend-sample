@@ -1,6 +1,6 @@
 # shopify-frontend-sample
 
-`shopify-frontend-sample` is a small but production-minded storefront demo built for a Senior Front End Engineer application. It shows how I approach Shopify-oriented frontend work with a clean Next.js App Router structure, typed Storefront API GraphQL integration, a polished responsive UI, resilient mock fallback behavior, and a complementary Liquid theme section sample.
+`shopify-frontend-sample` is a small but production-minded storefront and integration demo built for senior Shopify-oriented review. It shows how I approach React / Next.js storefront work, typed Storefront API GraphQL integration, resilient mock fallback behavior, Liquid theme work, and the backend boundaries needed for Shopify custom apps and webhooks.
 
 ## What this sample demonstrates
 
@@ -10,6 +10,9 @@
 - Tailwind CSS component styling with responsive product grid and product detail views
 - Graceful mock fallback mode when Shopify credentials are not present or the API call fails
 - Basic Shopify theme knowledge through a realistic Liquid section in `shopify-theme-samples/`
+- Shopify Admin API client structure for custom app or middleware work
+- HMAC-verified webhook route with an idempotency boundary
+- Integration architecture notes covering retries, queues, PostgreSQL, and production tradeoffs
 - A Vercel-ready project shape suitable for technical review
 
 ## Tech stack
@@ -19,6 +22,8 @@
 - React
 - Tailwind CSS
 - Shopify Storefront API via GraphQL `fetch`
+- Shopify Admin API GraphQL client shape
+- Shopify webhook HMAC verification
 - ESLint and Prettier
 - Vercel deployment target
 
@@ -28,6 +33,7 @@
 app/
   layout.tsx
   page.tsx
+  api/shopify/webhooks/products-update/route.ts
   products/[handle]/page.tsx
 components/
   CartDrawer.tsx
@@ -40,8 +46,12 @@ components/
 lib/
   format-money.ts
   mock-data.ts
+  shopify-admin.ts
   shopify.ts
   types.ts
+  webhook-idempotency.ts
+docs/
+  shopify-integration-architecture.md
 shopify-theme-samples/
   sections/
     featured-product-grid.liquid
@@ -74,6 +84,8 @@ The app reads these environment variables:
 SHOPIFY_STORE_DOMAIN=your-store.myshopify.com
 SHOPIFY_STOREFRONT_ACCESS_TOKEN=your-storefront-token
 SHOPIFY_API_VERSION=2026-04
+SHOPIFY_ADMIN_ACCESS_TOKEN=your-admin-api-token
+SHOPIFY_WEBHOOK_SECRET=your-webhook-secret
 ```
 
 To connect a real store locally:
@@ -84,6 +96,8 @@ To connect a real store locally:
 4. Keep `SHOPIFY_API_VERSION` at `2026-04` unless you intentionally target another Storefront API version.
 
 No credentials are committed in this repository. The project is designed to run without them.
+
+`SHOPIFY_ADMIN_ACCESS_TOKEN` and `SHOPIFY_WEBHOOK_SECRET` are only needed for the custom app / integration examples. The storefront demo still runs with mock data when Shopify credentials are absent.
 
 ## Mock fallback mode
 
@@ -129,6 +143,17 @@ It includes:
 
 This keeps API concerns isolated from UI components and makes the mock fallback easy to maintain.
 
+## Shopify custom app and webhook notes
+
+The backend-facing sample code is intentionally small but reviewable:
+
+- `lib/shopify-admin.ts` sketches a typed Shopify Admin API GraphQL client.
+- `app/api/shopify/webhooks/products-update/route.ts` demonstrates raw-body HMAC verification for Shopify webhooks.
+- `lib/webhook-idempotency.ts` demonstrates the idempotency boundary that should be backed by PostgreSQL or Redis in production.
+- `docs/shopify-integration-architecture.md` explains how the route should evolve with queues, retries, per-shop OAuth tokens, and operational logging.
+
+This is not pretending to be a full installed Shopify app. It documents and demonstrates the integration patterns I would apply when building custom apps, middleware, and third-party service synchronization around Shopify.
+
 ## Liquid section sample
 
 The file `shopify-theme-samples/sections/featured-product-grid.liquid` demonstrates theme-side Shopify knowledge.
@@ -143,5 +168,3 @@ It includes:
 - inline comments explaining what the section is demonstrating
 
 This is intentionally adjacent to the Next.js storefront code to show both headless storefront fluency and theme-level understanding.
-
-
